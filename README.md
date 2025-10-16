@@ -1,246 +1,117 @@
 Box Management System
 
-A Spring Boot REST API for managing delivery boxes and their items.
-It allows:
+A Spring Boot RESTful API for managing boxes and their items.
+Implements constraints for weight limits, battery levels, and box states.
 
-creating boxes,
+Features
 
-loading them with items,
+Create boxes and items
 
-checking box status,
+Load boxes with items
 
-enforcing weight/battery rules.
+Check loaded items per box
 
- Technologies
+Check available boxes for loading
 
-Java 21
+Check box battery level
 
-Spring Boot 3.5.6
+Prevent loading when:
+
+Box weight limit is exceeded
+
+Battery level is below 25% during LOADING state
+
+ Tech Stack
+
+Java 17
+
+Spring Boot 3
 
 Spring Data JPA
 
-H2 Database (in-memory)
+H2 In-Memory Database
 
 Maven
 
 Jakarta Validation
 
-Setup & Run
- 1 Requirements
-
-Java 21
-
-Maven
-
-IDE (VS Code / IntelliJ / Eclipse)
-
- 2 Build
+ Build & Run Instructions
+Build
 mvn clean install
 
- 3 Run
+Run
 mvn spring-boot:run
 
 
-Once it starts, the app runs at:
- http://localhost:8080
+The application starts at:
 
- Database (H2 Console)
+http://localhost:8080
 
-To view your data:
+ Test API Endpoints
 
-Visit http://localhost:8080/h2-console
+You can test with Postman or curl.
 
-Update JDBC URL to:
-
-jdbc:h2:mem:testdb
-
-
-Username: sa
-
-Password: (leave blank)
-
-Click Connect
-
-Preloaded Data
-
-All data loads automatically from src/main/resources/data.sql.
-
-Boxes
-ID	TXREF	Weight Limit	Battery	State
-1	BOX001	500	90	IDLE
-2	BOX002	400	80	LOADING
-3	BOX003	350	65	LOADED
-4	BOX004	300	40	DELIVERING
-5	BOX005	200	30	RETURNING
-6	BOX006	450	95	DELIVERED
-Items (examples)
-ID	NAME	WEIGHT	CODE	BOX_ID
-1	item_1	50	ITEM_001	1
-2	item_2	60	ITEM_002	1
-3	item_3	80	ITEM_003	1
-Validation Rules
-Field	Constraint
-Box weight limit	≤ 500g
-Battery capacity	0–100%
-Item name	Letters, numbers, _, -
-Item code	Uppercase letters, numbers, _
-Prevent loading if	Total weight > weight limit
-Prevent loading if	Battery < 25% and state = LOADING
-API Endpoints
-Box Endpoints
-➕ Create a new box
+1 Create a Box
 
 POST /api/boxes
 
 {
   "txref": "BOX007",
-  "weightLimit": 300,
+  "weightLimit": 450,
   "batteryCapacity": 80
 }
 
+2 Load Box with Items
 
-Response:
-
-{
-  "id": 7,
-  "txref": "BOX007",
-  "weightLimit": 300,
-  "batteryCapacity": 80,
-  "state": "IDLE"
-}
-
-Load items into a box
-
-POST /api/boxes/{id}/load
+POST /api/boxes/1/load
 
 [
-  { "name": "item_A", "weight": 100, "code": "ITEM_A1" },
-  { "name": "item_B", "weight": 120, "code": "ITEM_B2" }
+  { "name": "item_1", "weight": 100, "code": "ITEM_001" },
+  { "name": "item_2", "weight": 150, "code": "ITEM_002" }
 ]
 
-
-Response:
-
-{
-  "id": 1,
-  "txref": "BOX001",
-  "state": "LOADING",
-  "batteryCapacity": 90
-}
-
-Get items inside a box
-
-GET /api/boxes/{id}/items
-Example Response:
-
-[
-  { "id": 1, "name": "item_1", "weight": 50, "code": "ITEM_001", "boxId": 1, "boxTxref": "BOX001" },
-  { "id": 2, "name": "item_2", "weight": 60, "code": "ITEM_002", "boxId": 1, "boxTxref": "BOX001" }
-]
-
-Check battery level
-
-GET /api/boxes/{id}/battery
-Response:
-
-90
-
-Check available boxes
-
-GET /api/boxes/available
-Response:
-
-[
-  { "id": 1, "txref": "BOX001", "state": "IDLE" },
-  { "id": 3, "txref": "BOX003", "state": "LOADED" }
-]
-
-Box status overview
+3 Get All Boxes Status
 
 GET /api/boxes/status
-Shows overweight and low battery flags.
-Response:
 
-[
-  {
-    "id": 1,
-    "txref": "BOX001",
-    "weightLimit": 500,
-    "batteryCapacity": 90,
-    "state": "IDLE",
-    "overWeight": false,
-    "lowBattery": false
-  },
-  {
-    "id": 5,
-    "txref": "BOX005",
-    "weightLimit": 200,
-    "batteryCapacity": 30,
-    "state": "RETURNING",
-    "overWeight": true,
-    "lowBattery": false
-  }
-]
+4 Get Items in a Box
 
-Item Endpoints
-➕ Create an item
+GET /api/boxes/1/items
 
-POST /api/boxes/items
+5 Check Battery
 
-{
-  "name": "item_demo",
-  "weight": 80,
-  "code": "ITEM_999"
-}
+GET /api/boxes/1/battery
 
+ Preloaded Data
 
-Response:
+Defined in src/main/resources/data.sql.
 
-{
-  "id": 7,
-  "name": "item_demo",
-  "weight": 80,
-  "code": "ITEM_999"
-}
+Boxes automatically load on startup with:
 
-Get all items
+Various states (IDLE, LOADING, LOADED, DELIVERING, etc.)
 
-GET /api/boxes/items
-Response:
+Items per box (5 each)
 
-[
-  { "id": 1, "name": "item_1", "weight": 50, "code": "ITEM_001", "boxId": 1, "boxTxref": "BOX001" },
-  { "id": 2, "name": "item_2", "weight": 60, "code": "ITEM_002", "boxId": 1, "boxTxref": "BOX001" }
-]
+Tests weight and low-battery conditions.
 
-Get item by ID
+Project Structure
+box-management/
+ ├── pom.xml
+ ├── README.md
+ ├── src/
+ │   ├── main/java/com/example/boxmanagement/
+ │   │   ├── BoxManagementApplication.java
+ │   │   ├── controller/BoxController.java
+ │   │   ├── service/{BoxService.java, ItemService.java}
+ │   │   ├── dto/{BoxRequest.java, BoxResponse.java, ItemRequest.java, ItemResponse.java}
+ │   │   ├── model/{Box.java, Item.java}
+ │   │   ├── repository/{BoxRepository.java, ItemRepository.java}
+ │   │   └── enums/BoxState.java
+ │   └── resources/{application.properties, data.sql}
+ └── test/java/com/example/boxmanagement/BoxManagementApplicationTests.java
 
-GET /api/boxes/items/{id}
-Example Response:
+ Author
 
-{
-  "id": 1,
-  "name": "item_1",
-  "weight": 50,
-  "code": "ITEM_001",
-  "boxId": 1,
-  "boxTxref": "BOX001"
-}
-
-Testing
-
-To run unit tests (if provided in src/test/java):
-
-mvn test
-
-Developed for Assessment
-
-This project meets the assessment requirements:
-
-Includes a README with build/run/test instructions
-
-Automatically preloads data into the H2 database
-
-Enforces validation rules for weight and battery
-
-Provides clear API endpoints for all operations
+Owagbemi Olushola
+owainternational@gmail.com
+Submitted on: October 16, 2025
